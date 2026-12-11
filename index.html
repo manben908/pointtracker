@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧課堂加分系統 | 小學常識與資訊科技</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .student-card {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+        }
+        .student-card:active {
+            transform: scale(0.95);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .badge-pop {
+            animation: popIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 頂部導航欄 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md">
+                    <i class="ph-bold ph-chalkboard-teacher text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">智慧課堂加分系統</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">常識(科學) · 資訊科技 專用版</p>
+                </div>
+            </div>
+
+            <!-- 導航切換按鈕 -->
+            <nav class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="switchTab('screen-setup')" id="nav-setup" class="px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700">
+                    <i class="ph-bold ph-sliders"></i>
+                    <span>課堂設定</span>
+                </button>
+                <button onclick="switchTab('screen-history')" id="nav-history" class="px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i class="ph-bold ph-clock-counter-clockwise"></i>
+                    <span>紀錄與總結</span>
+                </button>
+                <button onclick="openSettingsModal()" class="p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition relative" title="Google Sheet 同步與資料管理">
+                    <i class="ph-bold ph-cloud-arrow-up text-lg text-emerald-600"></i>
+                    <span id="gsheet-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white absolute top-1.5 right-1.5"></span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- ==================== 第一頁：課堂設定 ==================== -->
+        <section id="screen-setup" class="max-w-xl mx-auto">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">設定課堂</h2>
+                        <p class="text-sm text-slate-500 mt-1">請輸入班級並選擇日期與課節，準備開始記錄</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-rocket-launch text-2xl"></i>
+                    </div>
+                </div>
+
+                <!-- 班級輸入與快速選擇 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">
+                        1. 輸入或選擇班級
+                    </label>
+                    <div class="relative">
+                        <input type="text" id="input-class" placeholder="例如：3A、4B、5C 或 科學組" 
+                               class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none font-bold text-lg text-slate-800 transition"
+                               value="3A">
+                        <button onclick="document.getElementById('input-class').value=''; document.getElementById('input-class').focus();" 
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1.5" title="清除">
+                            <i class="ph-bold ph-x-circle text-lg"></i>
+                        </button>
+                    </div>
+                    <!-- 快速標籤 -->
+                    <div class="flex flex-wrap gap-2 mt-2.5">
+                        <span class="text-xs text-slate-400 self-center mr-1">常用：</span>
+                        <button type="button" onclick="selectQuickClass('3A')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 text-xs font-bold transition">3A</button>
+                        <button type="button" onclick="selectQuickClass('3B')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 text-xs font-bold transition">3B</button>
+                        <button type="button" onclick="selectQuickClass('4A')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 text-xs font-bold transition">4A</button>
+                        <button type="button" onclick="selectQuickClass('4B')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 text-xs font-bold transition">4B</button>
+                        <button type="button" onclick="selectQuickClass('5A')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 text-xs font-bold transition">5A</button>
+                        <button type="button" onclick="selectQuickClass('6A')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 text-xs font-bold transition">6A</button>
+                    </div>
+                </div>
+
+                <!-- 上課日期 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">
+                        2. 上課日期
+                    </label>
+                    <input type="date" id="input-date" 
+                           class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none font-semibold text-slate-800 transition">
+                </div>
+
+                <!-- 選擇節數 (1至8節) -->
+                <div class="mb-8">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">
+                        3. 選擇課節 (第 1 至 8 節)
+                    </label>
+                    <div class="grid grid-cols-4 gap-2.5" id="period-selector">
+                        <!-- 由 JS 動態生成 1-8 節按鈕 -->
+                    </div>
+                </div>
+
+                <!-- 開始按鈕 -->
+                <button onclick="startLesson()" 
+                        class="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold text-lg shadow-lg shadow-indigo-500/30 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                    <span>進入課堂加分版面</span>
+                    <i class="ph-bold ph-arrow-right text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Google Sheet 狀態提示卡 -->
+            <div onclick="openSettingsModal()" class="mt-4 bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between cursor-pointer hover:border-emerald-300 transition">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-google-logo text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">Google Sheet 雲端自動同步</p>
+                        <p id="gsheet-status-text" class="text-xs text-slate-500">尚未設定試算表網址（點擊設定）</p>
+                    </div>
+                </div>
+                <i class="ph-bold ph-caret-right text-slate-400"></i>
+            </div>
+        </section>
+
+        <!-- ==================== 第二頁：課堂 1-30 號加分網格 ==================== -->
+        <section id="screen-grid" class="hidden">
+            <!-- 課堂資訊與操作列 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span id="active-class-badge" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-black text-lg shadow-sm">3A</span>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="active-period-text" class="font-bold text-slate-900">第 1 節</span>
+                            <span class="text-slate-300">|</span>
+                            <span id="active-date-text" class="text-sm font-medium text-slate-500">2026-12-11</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">本節累積總分：<strong id="lesson-total-points" class="text-indigo-600 font-extrabold text-sm">0</strong> 分</p>
+                    </div>
+                </div>
+
+                <!-- 模式切換與完結按鈕 -->
+                <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                    <!-- +1 / -1 模式切換器 -->
+                    <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+                        <button onclick="setScoreMode(1)" id="btn-mode-add" class="px-3.5 py-2 rounded-lg text-sm font-extrabold transition flex items-center gap-1 bg-emerald-500 text-white shadow-sm">
+                            <i class="ph-bold ph-plus"></i>
+                            <span>加 1 分</span>
+                        </button>
+                        <button onclick="setScoreMode(-1)" id="btn-mode-sub" class="px-3.5 py-2 rounded-lg text-sm font-extrabold transition flex items-center gap-1 text-slate-600 hover:text-slate-900">
+                            <i class="ph-bold ph-minus"></i>
+                            <span>扣 1 分</span>
+                        </button>
+                    </div>
+
+                    <!-- 下課並同步按鈕 -->
+                    <button onclick="finishLessonAndSync()" id="btn-finish-lesson" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                        <i class="ph-bold ph-check-circle text-emerald-400 text-lg"></i>
+                        <span>下課並儲存同步</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1-30 號大格仔按鈕網格 -->
+            <div id="students-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-3 sm:gap-4">
+                <!-- 由 JS 動態生成 1 至 30 號卡片 -->
+            </div>
+        </section>
+
+        <!-- ==================== 第三頁：紀錄與課堂總結 ==================== -->
+        <section id="screen-history" class="hidden">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">課堂總結與 7 天紀錄</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">點擊下方課堂紀錄可檢視 1-30 號明細並一鍵複製登分</p>
+                </div>
+
+                <!-- 班級篩選器 -->
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-bold text-slate-600">篩選班級：</label>
+                    <select id="history-class-filter" onchange="renderHistoryList()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-bold text-sm text-slate-800 outline-none focus:border-indigo-500">
+                        <option value="ALL">全部班級</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 左側：近 7 天課堂列表 -->
+                <div class="lg:col-span-5 space-y-3" id="history-list-container">
+                    <!-- 動態生成歷史課堂卡片 -->
+                </div>
+
+                <!-- 右側：單節課堂詳細登分總結版面 -->
+                <div class="lg:col-span-7">
+                    <div id="summary-detail-card" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sticky top-20">
+                        <div id="summary-empty-state" class="text-center py-12">
+                            <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                <i class="ph-duotone ph-list-numbers text-3xl"></i>
+                            </div>
+                            <p class="font-bold text-slate-600">請從左側選擇一節課堂紀錄</p>
+                            <p class="text-xs text-slate-400 mt-1">即可查看完整 1-30 號分數明細與複製登分表</p>
+                        </div>
+
+                        <div id="summary-content" class="hidden">
+                            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span id="sum-class" class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-700 font-black text-base">3A</span>
+                                        <span id="sum-period" class="font-bold text-slate-900 text-lg">第 1 節</span>
+                                    </div>
+                                    <p id="sum-date" class="text-xs text-slate-500 mt-1">2026-12-11</p>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <button onclick="syncSelectedHistoryToGoogleSheet()" id="btn-resync-sheet" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition flex items-center gap-1.5">
+                                        <i class="ph-bold ph-cloud-arrow-up text-base"></i>
+                                        <span>補傳至 Google Sheet</span>
+                                    </button>
+                                    <button onclick="copySummaryForExcel()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                                        <i class="ph-bold ph-copy text-base"></i>
+                                        <span>複製直列分數 (貼上 Excel)</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 表現優異榜 (加分最多前三名) -->
+                            <div class="my-4 p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/60">
+                                <p class="text-xs font-bold text-amber-800 mb-2 flex items-center gap-1">
+                                    <i class="ph-fill ph-trophy text-amber-500"></i> 本節表現最積極學號
+                                </p>
+                                <div id="sum-top-students" class="flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <!-- 1-30 號完整分數總覽網格 -->
+                            <div class="mt-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-slate-500">1 - 30 號完整加分一覽（方便對照登分表）</span>
+                                    <span id="sum-total-points" class="text-xs font-extrabold text-indigo-600">總加分：0 分</span>
+                                </div>
+                                <div id="sum-grid" class="grid grid-cols-5 sm:grid-cols-6 gap-2">
+                                    <!-- 動態填入 1-30 號分數 -->
+                                </div>
+                            </div>
+
+                            <!-- 隱藏的複製用文字框 -->
+                            <textarea id="clipboard-helper" class="sr-only" readonly></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 設定與跨電腦同步彈窗 ==================== -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="ph-duotone ph-cloud-check text-emerald-600 text-2xl"></i>
+                    Google Sheet 同步與資料備份
+                </h3>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Google Sheet Web App URL 設定 -->
+            <div class="py-4 border-b border-slate-100">
+                <label class="block text-sm font-bold text-slate-800 mb-1.5">
+                    Google Apps Script 網頁應用程式網址
+                </label>
+                <p class="text-xs text-slate-500 mb-3">
+                    貼上您的專屬部署網址後，每次按下「下課並儲存同步」即會自動將該班分數寫入對應分頁。
+                </p>
+                <input type="url" id="input-gsheet-url" placeholder="https://script.google.com/macros/s/....../exec" 
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-xs font-mono text-slate-700 mb-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="saveGSheetUrl()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                        儲存網址設定
+                    </button>
+                    <button onclick="testGSheetConnection()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                        測試連線
+                    </button>
+                </div>
+            </div>
+
+            <!-- 跨電腦手動 JSON 備份/還原 -->
+            <div class="pt-4">
+                <h4 class="text-sm font-bold text-slate-800 mb-1">跨電腦離線資料轉移 (JSON 備份)</h4>
+                <p class="text-xs text-slate-500 mb-3">若學校電腦無法連線至 Google，可匯出紀錄檔帶到另一台電腦還原。</p>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportJSONFile()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1.5 transition">
+                        <i class="ph-bold ph-download-simple"></i> 匯出紀錄檔 (.json)
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="ph-bold ph-upload-simple"></i> 匯入紀錄檔
+                        <input type="file" accept=".json" onchange="importJSONFile(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂確認視窗 (取代原生 confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+            <h4 id="confirm-title" class="text-lg font-extrabold text-slate-900 mb-2">確認操作</h4>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">確定要執行此操作嗎？</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">取消</button>
+                <button onclick="closeConfirmModal(true)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知提示 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <script>
+        // ==================== 系統全域狀態 ====================
+        const STORAGE_KEY = 'primary_teacher_points_v2';
+        const GSHEET_URL_KEY = 'primary_teacher_gsheet_url';
+        const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbx76AZkHP_DW0jx2FjLGEuUREDItCcQFwo6XlThkH4FCChtMQNNSS043fjkABlYIlmQ/exec';
+
+        let appState = {
+            currentClass: '3A',
+            currentDate: '',
+            currentPeriod: 1,
+            scoreMode: 1, // 1 = 加分, -1 = 扣分
+            currentPoints: Array(30).fill(0),
+            history: [], // 儲存近 7 天的課堂物件
+            selectedHistoryId: null,
+            gsheetUrl: DEFAULT_GSHEET_URL
+        };
+
+        // 卡片漸層色盤（色彩豐富且專業）
+        const cardThemes = [
+            'from-blue-500 to-indigo-600',
+            'from-emerald-500 to-teal-600',
+            'from-violet-500 to-purple-600',
+            'from-amber-500 to-orange-600',
+            'from-cyan-500 to-sky-600',
+            'from-rose-500 to-pink-600'
+        ];
+
+        // ==================== 初始化 ====================
+        window.onload = function () {
+            loadDataFromStorage();
+            initDateAndPeriods();
+            updateGSheetStatusUI();
+        };
+
+        function initDateAndPeriods() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('input-date').value = today;
+            appState.currentDate = today;
+
+            const container = document.getElementById('period-selector');
+            container.innerHTML = '';
+            for (let i = 1; i <= 8; i++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `period-btn-${i}`;
+                btn.onclick = () => selectPeriod(i);
+                btn.className = `py-3 rounded-xl font-bold text-sm border-2 transition ${
+                    i === appState.currentPeriod 
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700' 
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                }`;
+                btn.textContent = `第 ${i} 節`;
+                container.appendChild(btn);
+            }
+        }
+
+        function selectQuickClass(clsName) {
+            document.getElementById('input-class').value = clsName;
+        }
+
+        function selectPeriod(period) {
+            appState.currentPeriod = period;
+            for (let i = 1; i <= 8; i++) {
+                const btn = document.getElementById(`period-btn-${i}`);
+                if (i === period) {
+                    btn.className = 'py-3 rounded-xl font-bold text-sm border-2 border-indigo-600 bg-indigo-50 text-indigo-700 transition';
+                } else {
+                    btn.className = 'py-3 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 transition';
+                }
+            }
+        }
+
+        // ==================== 頁面導航 ====================
+        function switchTab(screenId) {
+            ['screen-setup', 'screen-grid', 'screen-history'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const navSetup = document.getElementById('nav-setup');
+            const navHistory = document.getElementById('nav-history');
+
+            if (screenId === 'screen-history') {
+                navHistory.className = 'px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700';
+                navSetup.className = 'px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5';
+                populateClassFilter();
+                renderHistoryList();
+            } else {
+                navSetup.className = 'px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700';
+                navHistory.className = 'px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5';
+            }
+        }
+
+        // ==================== 開始課堂與網格互動 ====================
+        function startLesson() {
+            const classInput = document.getElementById('input-class').value.trim();
+            const dateInput = document.getElementById('input-date').value;
+
+            if (!classInput) {
+                showToast('請先輸入班級名稱（例如：3A）', 'error');
+                document.getElementById('input-class').focus();
+                return;
+            }
+            if (!dateInput) {
+                showToast('請選擇上課日期', 'error');
+                return;
+            }
+
+            appState.currentClass = classInput;
+            appState.currentDate = dateInput;
+            appState.scoreMode = 1;
+
+            // 檢查今日該班該節是否已有紀錄，若有則載入繼續加分
+            const existingRecord = appState.history.find(
+                item => item.className === classInput && item.date === dateInput && item.period === appState.currentPeriod
+            );
+
+            if (existingRecord) {
+                appState.currentPoints = [...existingRecord.points];
+                showToast(`已載入 ${classInput} 第 ${appState.currentPeriod} 節現有分數，可繼續記錄`, 'info');
+            } else {
+                appState.currentPoints = Array(30).fill(0);
+            }
+
+            // 更新頂部資訊
+            document.getElementById('active-class-badge').textContent = appState.currentClass;
+            document.getElementById('active-period-text').textContent = `第 ${appState.currentPeriod} 節`;
+            document.getElementById('active-date-text').textContent = appState.currentDate;
+
+            setScoreMode(1);
+            renderStudentGrid();
+            updateLessonTotal();
+            switchTab('screen-grid');
+        }
+
+        function setScoreMode(mode) {
+            appState.scoreMode = mode;
+            const btnAdd = document.getElementById('btn-mode-add');
+            const btnSub = document.getElementById('btn-mode-sub');
+
+            if (mode === 1) {
+                btnAdd.className = 'px-3.5 py-2 rounded-lg text-sm font-extrabold transition flex items-center gap-1 bg-emerald-500 text-white shadow-sm';
+                btnSub.className = 'px-3.5 py-2 rounded-lg text-sm font-extrabold transition flex items-center gap-1 text-slate-600 hover:text-slate-900';
+            } else {
+                btnSub.className = 'px-3.5 py-2 rounded-lg text-sm font-extrabold transition flex items-center gap-1 bg-rose-500 text-white shadow-sm';
+                btnAdd.className = 'px-3.5 py-2 rounded-lg text-sm font-extrabold transition flex items-center gap-1 text-slate-600 hover:text-slate-900';
+            }
+        }
+
+        function renderStudentGrid() {
+            const grid = document.getElementById('students-grid');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < 30; i++) {
+                const studentNum = i + 1;
+                const score = appState.currentPoints[i];
+                const theme = cardThemes[i % cardThemes.length];
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.onclick = () => handleStudentTap(i);
+                card.className = `student-card relative rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center border-2 transition shadow-sm ${
+                    score > 0 
+                    ? 'bg-white border-indigo-500 shadow-indigo-500/10' 
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`;
+
+                card.innerHTML = `
+                    <span class="text-xs font-bold text-slate-400 mb-1">學號</span>
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br ${theme} text-white flex items-center justify-center font-black text-2xl sm:text-3xl shadow-sm mb-2">
+                        ${studentNum}
+                    </div>
+                    <div id="score-badge-${i}" class="px-3 py-1 rounded-full text-sm font-extrabold ${
+                        score > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'
+                    }">
+                        ${score > 0 ? '+' + score + ' 分' : '0 分'}
+                    </div>
+                `;
+                grid.appendChild(card);
+            }
+        }
+
+        function handleStudentTap(index) {
+            const current = appState.currentPoints[index];
+            const nextScore = current + appState.scoreMode;
+
+            if (nextScore < 0) {
+                showToast(`${index + 1} 號同學目前為 0 分，無法再扣分`, 'warning');
+                return;
+            }
+
+            appState.currentPoints[index] = nextScore;
+            updateLessonTotal();
+
+            // 局部更新該學生卡片 UI，避免整頁重繪閃爍
+            const badge = document.getElementById(`score-badge-${index}`);
+            const card = badge.parentElement;
+
+            badge.textContent = nextScore > 0 ? `+${nextScore} 分` : '0 分';
+            badge.classList.remove('badge-pop');
+            void badge.offsetWidth; // 觸發重繪動畫
+            badge.classList.add('badge-pop');
+
+            if (nextScore > 0) {
+                badge.className = 'px-3 py-1 rounded-full text-sm font-extrabold bg-emerald-100 text-emerald-700 badge-pop';
+                card.className = 'student-card relative rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center border-2 transition shadow-sm bg-white border-indigo-500 shadow-indigo-500/10';
+            } else {
+                badge.className = 'px-3 py-1 rounded-full text-sm font-extrabold bg-slate-100 text-slate-400 badge-pop';
+                card.className = 'student-card relative rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center border-2 transition shadow-sm bg-white border-slate-200 hover:border-slate-300';
+            }
+        }
+
+        function updateLessonTotal() {
+            const total = appState.currentPoints.reduce((acc, v) => acc + v, 0);
+            document.getElementById('lesson-total-points').textContent = total;
+        }
+
+        // ==================== 下課儲存並同步至 Google Sheet ====================
+        async function finishLessonAndSync() {
+            const recordId = `${appState.currentDate}_${appState.currentClass}_P${appState.currentPeriod}`;
+            const totalPoints = appState.currentPoints.reduce((a, b) => a + b, 0);
+
+            const recordObj = {
+                id: recordId,
+                className: appState.currentClass,
+                date: appState.currentDate,
+                period: appState.currentPeriod,
+                points: [...appState.currentPoints],
+                totalPoints: totalPoints,
+                updatedAt: new Date().toISOString(),
+                syncedToSheet: false
+            };
+
+            // 更新或新增到本地歷史紀錄
+            const existingIdx = appState.history.findIndex(r => r.id === recordId);
+            if (existingIdx >= 0) {
+                appState.history[existingIdx] = recordObj;
+            } else {
+                appState.history.unshift(recordObj);
+            }
+
+            // 清理超過 7 天的舊紀錄
+            pruneOldHistory();
+            saveDataToStorage();
+
+            // 若有設定 Google Sheet 網址，執行同步
+            if (appState.gsheetUrl) {
+                const btn = document.getElementById('btn-finish-lesson');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin text-lg"></i><span>正在同步至 Google Sheet...</span>`;
+
+                const success = await sendRecordToGoogleSheet(recordObj);
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+
+                if (success) {
+                    recordObj.syncedToSheet = true;
+                    saveDataToStorage();
+                    showToast(`已儲存並同步「${recordObj.className} 第${recordObj.period}節」至 Google Sheet！`, 'success');
+                } else {
+                    showToast('本地已儲存，但 Google Sheet 同步失敗，請檢查網路或網址設定', 'warning');
+                }
+            } else {
+                showToast(`已儲存「${recordObj.className} 第${recordObj.period}節」紀錄（尚未設定 Google Sheet 網址）`, 'success');
+            }
+
+            // 跳轉至紀錄總結頁面並自動選中剛完成的課堂
+            appState.selectedHistoryId = recordId;
+            switchTab('screen-history');
+            viewHistorySummary(recordId);
+        }
+
+        async function sendRecordToGoogleSheet(recordObj) {
+            if (!appState.gsheetUrl) return false;
+            try {
+                // 使用 no-cors 或 text/plain 避免 Google Apps Script CORS 預檢阻擋
+                await fetch(appState.gsheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify({
+                        className: recordObj.className,
+                        date: recordObj.date,
+                        period: recordObj.period,
+                        points: recordObj.points
+                    })
+                });
+                return true;
+            } catch (err) {
+                console.error('Google Sheet 同步錯誤:', err);
+                return false;
+            }
+        }
+
+        // ==================== 紀錄與總結頁面邏輯 ====================
+        function populateClassFilter() {
+            const select = document.getElementById('history-class-filter');
+            const currentVal = select.value;
+            const classes = [...new Set(appState.history.map(item => item.className))];
+
+            select.innerHTML = '<option value="ALL">全部班級</option>';
+            classes.forEach(cls => {
+                const opt = document.createElement('option');
+                opt.value = cls;
+                opt.textContent = cls;
+                select.appendChild(opt);
+            });
+
+            if (classes.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('history-list-container');
+            const filterClass = document.getElementById('history-class-filter').value;
+
+            const filtered = appState.history.filter(item => 
+                filterClass === 'ALL' || item.className === filterClass
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                        <p class="font-bold text-slate-600">近 7 天尚無課堂加分紀錄</p>
+                        <p class="text-xs text-slate-400 mt-1">完成課堂並按下「下課並儲存同步」後會顯示於此</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.forEach(item => {
+                const isSelected = item.id === appState.selectedHistoryId;
+                const card = document.createElement('div');
+                card.onclick = () => viewHistorySummary(item.id);
+                card.className = `p-4 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between ${
+                    isSelected 
+                    ? 'bg-indigo-50/60 border-indigo-500 shadow-sm' 
+                    : 'bg-white border-slate-200 hover:border-indigo-300'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white font-black text-base flex items-center justify-center shadow-sm">
+                            ${item.className}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-900">第 ${item.period} 節</span>
+                                <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">${item.date}</span>
+                            </div>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-xs font-bold text-emerald-600">總加分：+${item.totalPoints} 分</span>
+                                ${item.syncedToSheet 
+                                    ? '<span class="text-[11px] text-emerald-600 flex items-center gap-0.5"><i class="ph-fill ph-check-circle"></i>已同步</span>' 
+                                    : '<span class="text-[11px] text-slate-400">未同步雲端</span>'}
+                            </div>
+                        </div>
+                    </div>
+                    <i class="ph-bold ph-caret-right text-slate-400"></i>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function viewHistorySummary(recordId) {
+            appState.selectedHistoryId = recordId;
+            renderHistoryList();
+
+            const record = appState.history.find(r => r.id === recordId);
+            if (!record) return;
+
+            document.getElementById('summary-empty-state').classList.add('hidden');
+            document.getElementById('summary-content').classList.remove('hidden');
+
+            document.getElementById('sum-class').textContent = record.className;
+            document.getElementById('sum-period').textContent = `第 ${record.period} 節`;
+            document.getElementById('sum-date').textContent = `上課日期：${record.date}`;
+            document.getElementById('sum-total-points').textContent = `總加分：+${record.totalPoints} 分`;
+
+            // 計算表現最積極學號（分數 > 0 排序取前 5 名）
+            const ranked = record.points
+                .map((pts, idx) => ({ num: idx + 1, pts }))
+                .filter(s => s.pts > 0)
+                .sort((a, b) => b.pts - a.pts)
+                .slice(0, 5);
+
+            const topContainer = document.getElementById('sum-top-students');
+            if (ranked.length === 0) {
+                topContainer.innerHTML = '<span class="text-xs text-amber-700/70">本節尚無加分紀錄</span>';
+            } else {
+                topContainer.innerHTML = ranked.map(s => `
+                    <span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-xs font-extrabold text-amber-800 shadow-xs">
+                        ${s.num} 號 (+${s.pts})
+                    </span>
+                `).join('');
+            }
+
+            // 渲染 1-30 號完整格子
+            const sumGrid = document.getElementById('sum-grid');
+            sumGrid.innerHTML = '';
+            record.points.forEach((pts, idx) => {
+                const cell = document.createElement('div');
+                cell.className = `p-2 rounded-xl border text-center ${
+                    pts > 0 
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900' 
+                    : 'bg-slate-50 border-slate-100 text-slate-400'
+                }`;
+                cell.innerHTML = `
+                    <div class="text-[11px] font-bold opacity-70">${idx + 1} 號</div>
+                    <div class="text-sm font-black mt-0.5">${pts > 0 ? '+' + pts : '0'}</div>
+                `;
+                sumGrid.appendChild(cell);
+            });
+        }
+
+        async function syncSelectedHistoryToGoogleSheet() {
+            if (!appState.gsheetUrl) {
+                showToast('請先點擊右上角設定 Google Sheet 網址', 'warning');
+                openSettingsModal();
+                return;
+            }
+            const record = appState.history.find(r => r.id === appState.selectedHistoryId);
+            if (!record) return;
+
+            const btn = document.getElementById('btn-resync-sheet');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i><span>傳送中...</span>`;
+
+            const ok = await sendRecordToGoogleSheet(record);
+            btn.disabled = false;
+            btn.innerHTML = `<i class="ph-bold ph-cloud-arrow-up text-base"></i><span>補傳至 Google Sheet</span>`;
+
+            if (ok) {
+                record.syncedToSheet = true;
+                saveDataToStorage();
+                renderHistoryList();
+                showToast('已成功補傳至 Google Sheet！', 'success');
+            } else {
+                showToast('傳送失敗，請確認網址或網路連線', 'error');
+            }
+        }
+
+        function copySummaryForExcel() {
+            const record = appState.history.find(r => r.id === appState.selectedHistoryId);
+            if (!record) return;
+
+            // 垂直排列 1-30 號分數（每行一個數字，可直接貼上 Excel 直列）
+            const verticalText = record.points.join('\n');
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = verticalText;
+            helper.select();
+            document.execCommand('copy');
+
+            showToast(`已複製 ${record.className} 1-30號直列分數！可直接貼上 Excel 登分表`, 'success');
+        }
+
+        // ==================== Google Sheet 設定與本地儲存 ====================
+        function openSettingsModal() {
+            document.getElementById('input-gsheet-url').value = appState.gsheetUrl || '';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveGSheetUrl() {
+            const url = document.getElementById('input-gsheet-url').value.trim();
+            if (url && !url.startsWith('https://script.google.com/')) {
+                showToast('網址格式似乎不正確，應以 https://script.google.com/ 開頭', 'warning');
+            }
+            appState.gsheetUrl = url;
+            localStorage.setItem(GSHEET_URL_KEY, url);
+            updateGSheetStatusUI();
+            showToast(url ? '已儲存 Google Sheet 同步網址！' : '已清除同步網址', 'success');
+        }
+
+        async function testGSheetConnection() {
+            const url = document.getElementById('input-gsheet-url').value.trim();
+            if (!url) {
+                showToast('請先輸入 Google Apps Script 網址', 'warning');
+                return;
+            }
+            showToast('正在發送測試資料至 Google Sheet...', 'info');
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        className: '連線測試',
+                        date: new Date().toISOString().split('T')[0],
+                        period: 1,
+                        points: Array(30).fill(0)
+                    })
+                });
+                showToast('測試請求已送出！請檢查您的 Google Sheet 是否出現「連線測試」分頁', 'success');
+            } catch (e) {
+                showToast('連線測試失敗，請檢查網址是否正確', 'error');
+            }
+        }
+
+        function updateGSheetStatusUI() {
+            const dot = document.getElementById('gsheet-status-dot');
+            const text = document.getElementById('gsheet-status-text');
+            if (appState.gsheetUrl) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white absolute top-1.5 right-1.5';
+                text.textContent = '已連結試算表，下課後將自動分班寫入';
+                text.className = 'text-xs text-emerald-600 font-semibold';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white absolute top-1.5 right-1.5';
+                text.textContent = '尚未設定試算表網址（點擊設定）';
+                text.className = 'text-xs text-slate-500';
+            }
+        }
+
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    history: appState.history
+                }));
+            } catch (e) {
+                console.error('儲存本地資料失敗:', e);
+            }
+        }
+
+        function loadDataFromStorage() {
+            try {
+                const savedUrl = localStorage.getItem(GSHEET_URL_KEY);
+                appState.gsheetUrl = savedUrl || DEFAULT_GSHEET_URL;
+
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.history)) {
+                        appState.history = parsed.history;
+                        pruneOldHistory();
+                    }
+                }
+            } catch (e) {
+                console.error('讀取本地資料失敗:', e);
+            }
+        }
+
+        // 保留近 7 天紀錄
+        function pruneOldHistory() {
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+            const cutoffStr = sevenDaysAgo.toISOString().split('T')[0];
+
+            appState.history = appState.history.filter(item => item.date >= cutoffStr);
+        }
+
+        // ==================== JSON 跨電腦匯出與匯入 ====================
+        function exportJSONFile() {
+            const dataStr = JSON.stringify({ history: appState.history }, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `課堂加分紀錄_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已下載紀錄備份檔！', 'success');
+        }
+
+        function importJSONFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.history)) {
+                        appState.history = parsed.history;
+                        pruneOldHistory();
+                        saveDataToStorage();
+                        closeSettingsModal();
+                        showToast(`導入成功！共載入了 ${appState.history.length} 條課堂紀錄。`, 'success');
+                        switchTab('screen-history');
+                    } else {
+                        showToast('檔案格式不正確，找不到歷史紀錄數值。', 'error');
+                    }
+                } catch (err) {
+                    showToast('讀取 JSON 檔案失敗，請確保檔案正確。', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== 自訂通知與確認彈窗 ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-bold flex items-center gap-2 transition transform duration-300`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, callback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = callback;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal(result) {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            if (confirmCallback) confirmCallback(result);
+            confirmCallback = null;
+        }
+    </script>
+</body>
+</html>
